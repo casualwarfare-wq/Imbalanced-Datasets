@@ -2,10 +2,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from Imbalanced.cost import cost_threshold
+from Imbalanced.cost import cost_threshold, fraud_cost, total_cost
 
 FP_COST = 5
-MIN_COST = 10
+MIN_COST = 50
 
 
 @pytest.mark.parametrize(
@@ -23,6 +23,12 @@ def test_cost_threshold_with_scalar_amount(amount, expected):
 
 def test_cost_threshold_uses_custom_minimum_cost():
     assert cost_threshold(1, fp_cost=FP_COST, min_cost=2) == pytest.approx(FP_COST / 7)
+
+
+@pytest.mark.parametrize("min_cost", [np.nan, -3, 0])
+def test_cost_threshold_rejects_invalid_min_cost_even_for_zero_amount(min_cost):
+    with pytest.raises(ValueError, match="minimum cost"):
+        cost_threshold(0, fp_cost=FP_COST, min_cost=min_cost)
 
 
 def test_cost_threshold_with_numpy_array_returns_numpy_array():
@@ -128,6 +134,19 @@ def test_cost_threshold_does_not_mutate_pandas_series():
     )
 
 
+def test_fraud_cost_and_total_cost_agree_for_same_model_predictions():
+    y_true = np.array([0, 1, 1, 0, 1])
+    p_fraud = np.array([0.2, 0.8, 0.3, 0.7, 0.9])
+    amount = np.array([10, 100, 25, 70, 200])
+    threshold = 0.5
+    y_pred = (p_fraud >= threshold).astype(int)
+
+    positive_cost = total_cost(y_true, p_fraud, amount, threshold)
+    scoring_cost = fraud_cost(y_true, y_pred, amount)
+
+    assert abs(scoring_cost) == positive_cost
+
+
 @pytest.mark.parametrize("fp_cost", [-1, -5.5])
 def test_cost_threshold_rejects_negative_fp_cost(fp_cost):
     with pytest.raises(ValueError, match="False Postive Cost"):
@@ -139,3 +158,19 @@ def test_cost_threshold_rejects_non_finite_or_non_numeric_fp_cost(fp_cost):
     with pytest.raises(ValueError, match="False Postive Cost"):
         cost_threshold(10, fp_cost=fp_cost, min_cost=MIN_COST)
 
+def test_fraud_cost_adds_false_positive_and_missed_fraud_costs():
+    y_true = np.array([0, 1, 1, 0])
+    y_pred = np.array([1, 0, 1, 0])
+    amount = np.array([100, 7, 9, 10])
+
+    assert fraud_cost(y_true, y_pred, amount, fp_cost=5, min_cost=MIN_COST) == -(
+        5 + MIN_COST
+    )
+
+
+def test_fraud_cost_charges_false_positives_when_no_fraud_is_missed():
+    y_true = np.array([0, 1])
+    y_pred = np.array([1, 1])
+    amount = np.array([100, 7])
+
+    assert fraud_cost(y_true, y_pred, amount, fp_cost=5) == -5
