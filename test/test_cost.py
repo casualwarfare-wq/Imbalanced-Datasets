@@ -147,6 +147,18 @@ def test_fraud_cost_and_total_cost_agree_for_same_model_predictions():
     assert abs(scoring_cost) == positive_cost
 
 
+def test_total_cost_charges_min_cost_for_missed_one_unit_fraud():
+    total = total_cost(
+        y_true=np.array([1]),
+        p_fraud=np.array([0.0]),
+        amount=np.array([1.0]),
+        threshold=0.5,
+        min_cost=MIN_COST,
+    )
+
+    assert total == MIN_COST
+
+
 @pytest.mark.parametrize("fp_cost", [-1, -5.5])
 def test_cost_threshold_rejects_negative_fp_cost(fp_cost):
     with pytest.raises(ValueError, match="False Postive Cost"):
