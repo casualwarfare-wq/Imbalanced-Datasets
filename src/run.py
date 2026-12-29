@@ -68,7 +68,7 @@ if __name__ == "__main__":
     }
     
     if args.test == 0:
-        results_file = open(args.out, "a") if args.out else None
+        results_file = open(args.out, "w") if args.out else None
         if results_file:
             print("Config:", file=results_file)
             print("Costs:", cost_config, file=results_file)

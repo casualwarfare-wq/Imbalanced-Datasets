@@ -4,4 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "Imbalance"
-version = "1.0.0"
+dynamic = ["version"]
+
+[tool.setuptools.dynamic]
+version = {attr = "Imbalanced.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

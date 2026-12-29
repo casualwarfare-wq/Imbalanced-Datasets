@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.calibration import calibration_curve
 from Imbalanced.imbalance import time_split
 
 
@@ -144,4 +145,21 @@ def test_time_split_rejects_missing_time_column():
 
     with pytest.raises(ValueError, match="Time column 'time' not found"):
         time_split(X, y, [0.3, 0.6], "time")
+
+
+def test_calibration_curve_toy_positives_are_not_all_zero_bins():
+    y_true = np.tile(np.array([0, 1]), 10)
+    y_score = np.repeat(np.linspace(0.05, 0.95, 10), 2)
+
+    fraction_of_positives, mean_predicted_value = calibration_curve(
+        y_true,
+        y_score,
+        pos_label=1,
+        n_bins=10,
+        strategy="uniform",
+    )
+
+    assert fraction_of_positives.shape == (10,)
+    assert mean_predicted_value.shape == (10,)
+    assert np.any(fraction_of_positives != 0)
 
