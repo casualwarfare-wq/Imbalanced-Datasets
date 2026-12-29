@@ -139,8 +139,44 @@ if __name__ == "__main__":
         print("Interval:", con_interval[0],"-",con_interval[1])
         if results_file:
             print("Interval:", con_interval[0], "-", con_interval[1], file=results_file)
-            results_file.close()
         curve = calibration_curve(y_valid,no_re_preds[:,1], pos_label=1, n_bins=10)
+        bin_edges = np.linspace(0, 1, 11)
+        non_calibrated_counts = np.histogram(no_re_preds[:, 1], bins=bin_edges)[0]
+        calibrated_counts = np.histogram(per_trans_cali_no_re_preds[:, 1], bins=bin_edges)[0]
+        print("Non-calibrated calibration bin row counts:")
+        for bin_number in range(10):
+            print(
+                "[{:.1f}, {:.1f}]".format(bin_edges[bin_number], bin_edges[bin_number + 1]),
+                "|",
+                non_calibrated_counts[bin_number],
+            )
+        print("Calibrated calibration bin row counts:")
+        for bin_number in range(10):
+            print(
+                "[{:.1f}, {:.1f}]".format(bin_edges[bin_number], bin_edges[bin_number + 1]),
+                "|",
+                calibrated_counts[bin_number],
+            )
+        if results_file:
+            print("Non-calibrated calibration bin row counts:", file=results_file)
+            for bin_number in range(10):
+                print(
+                    "[{:.1f}, {:.1f}]".format(bin_edges[bin_number], bin_edges[bin_number + 1]),
+                    "|",
+                    non_calibrated_counts[bin_number],
+                    file=results_file,
+                )
+            print("Calibrated calibration bin row counts:", file=results_file)
+            for bin_number in range(10):
+                print(
+                    "[{:.1f}, {:.1f}]".format(bin_edges[bin_number], bin_edges[bin_number + 1]),
+                    "|",
+                    calibrated_counts[bin_number],
+                    file=results_file,
+                )
+            results_file.close()
+        cali = calibration_curve(y_valid,per_trans_cali_no_re_preds[:,1], pos_label=1,n_bins=10)
+
         fig, axs = plt.subplots(1,3,figsize=(12,8))
         axs[0].hist(no_re_dist, label="Tuned No resampling PR AUC", alpha=0.6)
         axs[0].hist(smote_dist, label="Tuned SMOTE PR AUC", alpha=0.6)
@@ -150,7 +186,6 @@ if __name__ == "__main__":
         axs[0].grid(True)
         CalibrationDisplay(curve[0], curve[1],no_re_preds[:,1],name="Non-Calibrated Per Transaction No Resampling", pos_label=1).plot(ax=axs[1])
         axs[1].grid(True)
-        cali = calibration_curve(y_valid,per_trans_cali_no_re_preds[:,1], pos_label=1,n_bins=10)
         CalibrationDisplay(cali[0],cali[1], per_trans_cali_no_re_preds,name="Calibrated Per Transaction No Resampling", pos_label=1).plot(ax=axs[2])
         axs[2].grid(True)
         axs[2].legend()
