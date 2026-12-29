@@ -177,7 +177,7 @@ if __name__ == "__main__":
             results_file.close()
         cali = calibration_curve(y_valid,per_trans_cali_no_re_preds[:,1], pos_label=1,n_bins=10)
 
-        fig, axs = plt.subplots(1,3,figsize=(12,8))
+        fig, axs = plt.subplots(1,3,figsize=(18,8))
         axs[0].hist(no_re_dist, label="Tuned No resampling PR AUC", alpha=0.6)
         axs[0].hist(smote_dist, label="Tuned SMOTE PR AUC", alpha=0.6)
         axs[0].set_ylabel("PR AUC Density")
@@ -235,3 +235,4 @@ if __name__ == "__main__":
             print("Costs by model:", file=results_file)
             print(pd.DataFrame(test_costs.items(), columns=["Model", "Cost"]).to_string(index=False), file=results_file)
             results_file.close()
+ 
